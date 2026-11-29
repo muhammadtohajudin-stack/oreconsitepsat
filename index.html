@@ -231,9 +231,9 @@
                     </div>
                 </div>
 
-                <!-- Form Transaksi Keuangan (Sporthall) -->
-                <div id="sporthallTxFormWrapper" class="bg-slate-800/80 border border-slate-700/80 p-5 rounded-2xl shadow-sm no-print">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                <!-- Form Transaksi Keuangan Multi-Item (Sporthall) -->
+                <div id="sporthallTxFormWrapper" class="bg-slate-800/80 border border-slate-700/80 p-5 rounded-2xl shadow-sm space-y-4 no-print">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <h2 id="trxFormTitle" class="text-base font-semibold text-white flex items-center gap-2">
                             <i class="fa-solid fa-square-plus text-cyan-400"></i> Catat Transaksi Keuangan Baru
                         </h2>
@@ -246,24 +246,71 @@
                             </button>
                         </div>
                     </div>
-                    <form id="transactionForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+
+                    <form id="transactionForm" class="space-y-4">
                         <input type="hidden" id="editingTxId" value="">
-                        <div>
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Pilih Tanggal Transaksi</label>
-                            <input type="date" id="trxDate" required class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 cursor-pointer">
-                        </div>
-                        <div><label class="block text-xs font-medium text-slate-300 mb-1">Tipe</label><select id="trxType" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white"></select></div>
-                        
-                        <div>
-                            <label class="block text-xs font-medium text-slate-300 mb-1">Kategori / Pos Pekerjaan</label>
-                            <select id="trxCategory" onchange="handleCategoryChange(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"></select>
-                            <input type="text" id="trxCustomCategory" placeholder="Ketik Kategori Baru..." class="w-full bg-slate-900 border border-cyan-500 rounded-xl p-2.5 text-xs text-white mt-2 hidden focus:outline-none">
+
+                        <!-- Header Informasi Utama Transaksi -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-900/60 p-4 rounded-xl border border-slate-700/50">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Pilih Tanggal Transaksi</label>
+                                <input type="date" id="trxDate" required class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 cursor-pointer">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Tipe</label>
+                                <select id="trxType" onchange="calculateTxTotals()" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Kategori / Pos Pekerjaan</label>
+                                <select id="trxCategory" onchange="handleCategoryChange(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"></select>
+                                <input type="text" id="trxCustomCategory" placeholder="Ketik Kategori Baru..." class="w-full bg-slate-900 border border-cyan-500 rounded-xl p-2.5 text-xs text-white mt-2 hidden focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Judul / Uraian Utama Transaksi</label>
+                                <input type="text" id="trxDesc" placeholder="Misal: Biaya Overhead Lapangan" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-cyan-500">
+                            </div>
                         </div>
 
-                        <div><label class="block text-xs font-medium text-slate-300 mb-1">Nominal (IDR)</label><input type="number" id="trxAmount" placeholder="350000000" required class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white"></div>
-                        <div><label class="block text-xs font-medium text-slate-300 mb-1">Keterangan</label><input type="text" id="trxDesc" placeholder="Uraian" required class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-xs text-white"></div>
-                        <div class="flex items-end">
-                            <button type="submit" id="trxSubmitBtn" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-2.5 rounded-xl text-xs transition">Simpan Transaksi</button>
+                        <!-- Dynamic Multi-Item List Transaksi -->
+                        <div class="space-y-2">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">Rincian Item / Sub-Pos Transaksi</label>
+                                    <p id="txLegacyEditHint" class="text-[11px] text-amber-400 hidden mt-0.5"></p>
+                                </div>
+                                <button type="button" onclick="addTxItemRow()" class="text-xs bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30 border border-cyan-500/30 px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1.5">
+                                    <i class="fa-solid fa-plus"></i> Tambah Item
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-slate-700/50">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead>
+                                        <tr class="bg-slate-900 border-b border-slate-700 text-slate-400">
+                                            <th class="py-2.5 px-3 min-w-[180px]">Nama Item / Sub-Pos (Misal: Operasional, Alat, Sewa Mobil)</th>
+                                            <th class="py-2.5 px-3 w-44 text-right">Nominal (IDR)</th>
+                                            <th class="py-2.5 px-3 min-w-[200px]">Keterangan Item</th>
+                                            <th class="py-2.5 px-3 w-12 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="trxItemsContainer" class="divide-y divide-slate-700/50"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Footer Form Transaksi -->
+                        <div class="flex flex-col sm:flex-row justify-between items-center bg-slate-900/80 p-4 rounded-xl border border-slate-700/50 gap-4">
+                            <div class="text-xs text-slate-400">
+                                Total Rincian: <span id="txTotalItemsCount" class="font-bold text-white">0 Item</span>
+                            </div>
+                            <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+                                <div class="text-right">
+                                    <p class="text-[10px] text-slate-400 uppercase">Total Nominal Transaksi</p>
+                                    <p id="txGrandTotalDisplay" class="text-lg font-bold text-emerald-400 font-mono">Rp 0</p>
+                                </div>
+                                <button type="submit" id="trxSubmitBtn" class="bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-2.5 px-6 rounded-xl text-xs transition shadow-md shadow-cyan-600/20">
+                                    Simpan Transaksi
+                                </button>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -285,12 +332,12 @@
                     </div>
                 </div>
 
-                <!-- Input & Tabel Progres Mingguan (Minggu 1 s.d. 32) dengan Tombol Simpan Semua -->
+                <!-- Input & Tabel Progres Mingguan (Minggu 1 s.d. 33) dengan Tombol Simpan Semua -->
                 <div id="sporthallSpiCpiTableWrapper" class="bg-slate-800/80 border border-slate-700/80 p-5 rounded-2xl shadow-sm print-card space-y-4">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                         <div>
                             <h2 class="text-base font-semibold text-white flex items-center gap-2">
-                                <i class="fa-solid fa-chart-line text-cyan-400"></i> Input Progres Mingguan (Minggu 1 s.d. 32) & Indeks SPI / CPI
+                                <i class="fa-solid fa-chart-line text-cyan-400"></i> Input Progres Mingguan (Minggu 1 s.d. 33) & Indeks SPI / CPI
                             </h2>
                             <p class="text-xs text-slate-400">
                                 Isi <strong>Tanggal Mulai, Selesai, dan % Progres</strong>. Klik tombol di kanan untuk menyimpan seluruh data progres ke Cloud.
@@ -329,7 +376,7 @@
                             <h2 class="text-base font-semibold text-white flex items-center gap-2">
                                 <i class="fa-solid fa-receipt text-cyan-400"></i> Jurnal Transaksi Keuangan (Pengeluaran Kas Real)
                             </h2>
-                            <p class="text-xs text-slate-400">Menampilkan seluruh arus kas tunai / termin pembayaran yang memotong saldo kas proyek.</p>
+                            <p class="text-xs text-slate-400">Klik baris transaksi untuk melihat rincian item. Menampilkan seluruh arus kas tunai / termin pembayaran yang memotong saldo kas proyek.</p>
                         </div>
 
                         <!-- Bar Filter & Sort Transaksi -->
@@ -388,10 +435,11 @@
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
                             <thead>
                                 <tr class="bg-slate-900 border-b border-slate-700 text-slate-400 font-semibold text-[11px]">
+                                    <th class="py-3 px-4 w-10 text-center no-print"></th>
                                     <th class="py-3 px-4">Tanggal</th>
                                     <th class="py-3 px-4">Tipe</th>
                                     <th class="py-3 px-4">Kategori Pekerjaan</th>
-                                    <th class="py-3 px-4">Keterangan</th>
+                                    <th class="py-3 px-4">Judul / Keterangan</th>
                                     <th class="py-3 px-4 text-right">Nominal (IDR)</th>
                                     <th class="py-3 px-4 text-center no-print">Aksi</th>
                                 </tr>
@@ -1060,7 +1108,7 @@
 
         function initSpiCpiWeeks(cloudData) {
             spiCpiWeeks = [];
-            for (let i = 1; i <= 32; i++) {
+            for (let i = 1; i <= 33; i++) {
                 const existing = cloudData.find(w => Number(w.week) === i);
                 if (existing) {
                     spiCpiWeeks.push({
@@ -1135,7 +1183,6 @@
             }
         }
 
-        // FUNGSI BARU UNTUK RENDER SEMUA TABEL ALAT BERAT & RESET FILTER
         function renderAllHeavyTables() {
             renderExcaTable();
             renderCompactTable();
@@ -1234,6 +1281,98 @@
             }
         }
 
+        // HELPER & FUNGSI MULTI-ITEM TRANSAKSI KEUANGAN
+        function getTxItems(tx) {
+            if (!tx || !tx.items) return [];
+            if (Array.isArray(tx.items)) return tx.items;
+            if (typeof tx.items === 'string') {
+                try {
+                    const parsed = JSON.parse(tx.items);
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+            return [];
+        }
+
+        function addTxItemRow(itemData = null) {
+            const container = document.getElementById('trxItemsContainer');
+            if (!container) return;
+            const rowId = 'tx-item-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+
+            const tr = document.createElement('tr');
+            tr.id = rowId;
+            tr.className = "border-b border-slate-700/40";
+
+            const itemName = itemData ? (itemData.itemName || '') : '';
+            const amount = itemData && itemData.amount !== undefined ? itemData.amount : '';
+            const note = itemData ? (itemData.note || '') : '';
+
+            tr.innerHTML = `
+                <td class="p-2">
+                    <input type="text" value="${itemName}" placeholder="Operasional / Alat / Sewa Mobil / Sewa Motor" required class="tx-item-name w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                </td>
+                <td class="p-2">
+                    <input type="number" step="any" value="${amount}" placeholder="1500000" required oninput="calculateTxTotals()" class="tx-item-amount w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white text-right font-mono focus:outline-none focus:border-cyan-500">
+                </td>
+                <td class="p-2">
+                    <input type="text" value="${note}" placeholder="Keterangan / detail kebutuhan item" class="tx-item-note w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                </td>
+                <td class="p-2 text-center">
+                    <button type="button" onclick="removeTxItemRow('${rowId}')" title="Hapus Baris Item" class="text-red-400 hover:text-red-300 p-1"><i class="fa-solid fa-trash-can"></i></button>
+                </td>
+            `;
+            container.appendChild(tr);
+            calculateTxTotals();
+        }
+
+        function removeTxItemRow(rowId) {
+            const container = document.getElementById('trxItemsContainer');
+            if (!container) return;
+            if (container.children.length <= 1) {
+                alert('Minimal harus ada 1 item pada transaksi!');
+                return;
+            }
+            const row = document.getElementById(rowId);
+            if (row) row.remove();
+            calculateTxTotals();
+        }
+
+        function calculateTxTotals() {
+            const rows = document.querySelectorAll('#trxItemsContainer tr');
+            let grandTotal = 0;
+            rows.forEach(row => {
+                const amt = parseFloat(row.querySelector('.tx-item-amount').value) || 0;
+                grandTotal += amt;
+            });
+
+            const countEl = document.getElementById('txTotalItemsCount');
+            if (countEl) countEl.innerText = rows.length + ' Item';
+
+            const displayEl = document.getElementById('txGrandTotalDisplay');
+            const trxType = document.getElementById('trxType') ? document.getElementById('trxType').value : 'EXPENSE';
+            if (displayEl) {
+                displayEl.innerText = formatIDR(grandTotal);
+                displayEl.className = trxType === 'INCOME'
+                    ? "text-lg font-bold text-emerald-400 font-mono"
+                    : "text-lg font-bold text-cyan-400 font-mono";
+            }
+        }
+
+        function toggleTxDetail(txId) {
+            const detailRow = document.getElementById(`tx-detail-${txId}`);
+            const icon = document.getElementById(`tx-icon-${txId}`);
+            if (!detailRow) return;
+            if (detailRow.classList.contains('hidden')) {
+                detailRow.classList.remove('hidden');
+                if (icon) icon.className = "fa-solid fa-chevron-down text-cyan-400 text-xs";
+            } else {
+                detailRow.classList.add('hidden');
+                if (icon) icon.className = "fa-solid fa-chevron-right text-slate-400 text-xs";
+            }
+        }
+
         function editTransaction(txId) {
             const tx = transactions.find(t => t.id === txId);
             if (!tx) return;
@@ -1241,7 +1380,6 @@
             document.getElementById('editingTxId').value = tx.id;
             document.getElementById('trxDate').value = tx.date || '';
             document.getElementById('trxType').value = tx.type || 'EXPENSE';
-            document.getElementById('trxAmount').value = tx.amount || '';
             document.getElementById('trxDesc').value = tx.desc || '';
 
             const catSelect = document.getElementById('trxCategory');
@@ -1258,9 +1396,23 @@
                 customInput.required = true;
             }
 
+            const itemsContainer = document.getElementById('trxItemsContainer');
+            const legacyHint = document.getElementById('txLegacyEditHint');
+            itemsContainer.innerHTML = '';
+
+            const existingItems = getTxItems(tx);
+            if (existingItems.length > 0) {
+                legacyHint.classList.add('hidden');
+                existingItems.forEach(it => addTxItemRow(it));
+            } else {
+                legacyHint.innerText = `* Transaksi lama belum memiliki rincian item (Nominal sebelumnya: ${formatIDR(tx.amount || 0)}). Silakan input rincian item di bawah.`;
+                legacyHint.classList.remove('hidden');
+                addTxItemRow();
+            }
+
             document.getElementById('trxFormTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-400"></i> Edit Transaksi Keuangan`;
             document.getElementById('trxSubmitBtn').innerText = "Perbarui Transaksi";
-            document.getElementById('trxSubmitBtn').className = "w-full bg-amber-600 hover:bg-amber-500 text-white font-semibold py-2.5 rounded-xl text-xs transition shadow-md";
+            document.getElementById('trxSubmitBtn').className = "bg-amber-600 hover:bg-amber-500 text-white font-semibold py-2.5 px-6 rounded-xl text-xs transition shadow-md";
             document.getElementById('cancelEditTxBtn').classList.remove('hidden');
 
             document.getElementById('sporthallTxFormWrapper').scrollIntoView({ behavior: 'smooth' });
@@ -1274,9 +1426,21 @@
             document.getElementById('trxCustomCategory').classList.add('hidden');
             document.getElementById('trxCustomCategory').required = false;
 
+            const legacyHint = document.getElementById('txLegacyEditHint');
+            if (legacyHint) {
+                legacyHint.innerText = '';
+                legacyHint.classList.add('hidden');
+            }
+
+            const itemsContainer = document.getElementById('trxItemsContainer');
+            if (itemsContainer) {
+                itemsContainer.innerHTML = '';
+                addTxItemRow();
+            }
+
             document.getElementById('trxFormTitle').innerHTML = `<i class="fa-solid fa-square-plus text-cyan-400"></i> Catat Transaksi Keuangan Baru`;
             document.getElementById('trxSubmitBtn').innerText = "Simpan Transaksi";
-            document.getElementById('trxSubmitBtn').className = "w-full bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-2.5 rounded-xl text-xs transition";
+            document.getElementById('trxSubmitBtn').className = "bg-cyan-600 hover:bg-cyan-500 text-white font-semibold py-2.5 px-6 rounded-xl text-xs transition shadow-md shadow-cyan-600/20";
             document.getElementById('cancelEditTxBtn').classList.add('hidden');
         }
 
@@ -1300,6 +1464,23 @@
                 }
             }
 
+            const itemRows = document.querySelectorAll('#trxItemsContainer tr');
+            const itemsList = [];
+            let totalAmount = 0;
+
+            itemRows.forEach(row => {
+                const itemName = row.querySelector('.tx-item-name').value.trim();
+                const amount = parseFloat(row.querySelector('.tx-item-amount').value) || 0;
+                const note = row.querySelector('.tx-item-note').value.trim();
+                itemsList.push({ itemName, amount, note });
+                totalAmount += amount;
+            });
+
+            let mainDesc = document.getElementById('trxDesc').value.trim();
+            if (!mainDesc) {
+                mainDesc = itemsList.map(it => it.itemName).filter(Boolean).join(', ') || finalCategory;
+            }
+
             if (editingId) {
                 const numericId = Number(editingId);
                 const index = transactions.findIndex(t => t.id === numericId);
@@ -1309,11 +1490,12 @@
                         date: selectedDate,
                         type: document.getElementById('trxType').value,
                         category: finalCategory,
-                        amount: parseFloat(document.getElementById('trxAmount').value),
-                        desc: document.getElementById('trxDesc').value
+                        amount: totalAmount,
+                        desc: mainDesc,
+                        items: itemsList
                     };
                     await saveCloudData('transactions', transactions[index]);
-                    showToast('Transaksi berhasil diperbarui!', 'success');
+                    showToast('Transaksi dan rincian item berhasil diperbarui!', 'success');
                 }
             } else {
                 const newTx = {
@@ -1321,12 +1503,13 @@
                     date: selectedDate,
                     type: document.getElementById('trxType').value,
                     category: finalCategory,
-                    amount: parseFloat(document.getElementById('trxAmount').value),
-                    desc: document.getElementById('trxDesc').value
+                    amount: totalAmount,
+                    desc: mainDesc,
+                    items: itemsList
                 };
                 transactions.push(newTx);
                 await saveCloudData('transactions', newTx);
-                showToast('Transaksi baru tersimpan!', 'success');
+                showToast('Transaksi multi-item baru tersimpan!', 'success');
             }
 
             populateFormDropdowns();
@@ -2162,7 +2345,7 @@
                         { label: 'CPI (Biaya Kas Real)', data: cpiData, borderColor: '#0ea5e9', backgroundColor: 'rgba(14, 165, 233, 0.1)', tension: 0.2, borderWidth: 2, spanGaps: false }
                     ]
                 },
-                options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51, 65, 85, 0.4)' }, suggestedMin: 0.5, suggestedMax: 1.5 }, x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxTicksLimit: 16 }, grid: { display: false } } } }
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51, 65, 85, 0.4)' }, suggestedMin: 0.5, suggestedMax: 1.5 }, x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxTicksLimit: 17 }, grid: { display: false } } } }
             });
         }
 
@@ -2827,23 +3010,87 @@
             let subtotalIncome = 0, subtotalExpense = 0;
 
             if (filteredTx.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500 italic">Tidak ada data transaksi yang cocok dengan filter.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500 italic">Tidak ada data transaksi yang cocok dengan filter.</td></tr>`;
             } else {
                 filteredTx.forEach(t => {
                     const isIncome = t.type === 'INCOME';
                     const amt = Number(t.amount) || 0;
                     if (isIncome) subtotalIncome += amt; else subtotalExpense += amt;
 
+                    const items = getTxItems(t);
+                    const hasPoRef = Boolean(t.poRefId);
+                    const itemCountBadge = (!hasPoRef && items.length > 0)
+                        ? `<span class="ml-2 bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-full text-[10px] font-semibold">${items.length} Item</span>`
+                        : '';
+
+                    let detailHtml = '';
+                    if (hasPoRef) {
+                        detailHtml = `
+                            <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs text-slate-400 flex items-center gap-2">
+                                <i class="fa-solid fa-file-invoice-dollar text-cyan-400"></i>
+                                <span>Transaksi otomatis dari pembayaran dokumen Pre-Order (PO). Rincian item tersedia di menu <strong>Manajemen Pre-Order (PO)</strong>.</span>
+                            </div>
+                        `;
+                    } else if (items.length > 0) {
+                        detailHtml = `
+                            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2.5">
+                                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                                    <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                                        <i class="fa-solid fa-list-ul text-cyan-400"></i> Rincian Item - ${t.desc}
+                                    </h4>
+                                    <span class="text-xs text-slate-400">Kategori: <strong class="text-cyan-300">${t.category}</strong></span>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-xs border-collapse">
+                                        <thead>
+                                            <tr class="text-slate-500 border-b border-slate-800">
+                                                <th class="py-1.5 px-2 w-10">No</th>
+                                                <th class="py-1.5 px-2">Nama Item / Sub-Pos</th>
+                                                <th class="py-1.5 px-2">Keterangan</th>
+                                                <th class="py-1.5 px-2 text-right">Nominal (IDR)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-slate-800/60 text-slate-300">
+                                            ${items.map((it, idx) => `
+                                                <tr>
+                                                    <td class="py-2 px-2 text-slate-500 font-mono">${idx + 1}</td>
+                                                    <td class="py-2 px-2 font-semibold text-white">${it.itemName || '-'}</td>
+                                                    <td class="py-2 px-2 text-slate-400 italic">${it.note || '-'}</td>
+                                                    <td class="py-2 px-2 text-right font-mono ${isIncome ? 'text-emerald-400' : 'text-cyan-300'}">${formatIDR(Number(it.amount) || 0)}</td>
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        detailHtml = `
+                            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                <p class="text-xs text-slate-500 italic">Belum ada rincian item pada transaksi ini.</p>
+                                <button type="button" onclick="editTransaction(${t.id})" class="text-xs bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-lg transition font-medium flex items-center gap-1.5 no-print">
+                                    <i class="fa-solid fa-pen-to-square"></i> Edit & Tambah Item Manual
+                                </button>
+                            </div>
+                        `;
+                    }
+
                     tbody.innerHTML += `
-                        <tr class="border-b border-slate-700/40 hover:bg-slate-700/30 transition">
+                        <tr class="border-b border-slate-700/40 hover:bg-slate-700/30 transition cursor-pointer" onclick="toggleTxDetail(${t.id})">
+                            <td class="py-3 px-4 text-center no-print"><i id="tx-icon-${t.id}" class="fa-solid fa-chevron-right text-slate-400 text-xs"></i></td>
                             <td class="py-3 px-4 font-mono text-xs text-cyan-300 font-semibold">${t.date}</td>
                             <td class="py-3 px-4"><span class="px-2 py-0.5 text-[11px] rounded-full border ${isIncome ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' : 'bg-red-500/10 text-red-400 border-red-500/30'}">${isIncome ? 'Pemasukan' : 'Pengeluaran'}</span></td>
                             <td class="py-3 px-4 font-medium text-slate-200">${t.category}</td>
-                            <td class="py-3 px-4 text-slate-400">${t.desc}</td>
+                            <td class="py-3 px-4 text-slate-300 font-medium">${t.desc}${itemCountBadge}</td>
                             <td class="py-3 px-4 text-right font-mono font-semibold ${isIncome ? 'text-emerald-400' : 'text-slate-200'}">${isIncome ? '+' : '-'} ${formatIDR(amt)}</td>
-                            <td class="py-3 px-4 text-center no-print">
+                            <td class="py-3 px-4 text-center no-print" onclick="event.stopPropagation()">
                                 <button onclick="editTransaction(${t.id})" title="Edit Transaksi" class="text-amber-400 hover:text-amber-300 p-1 mr-1"><i class="fa-solid fa-pen-to-square"></i></button>
                                 <button onclick="deleteTransaction(${t.id})" title="Hapus Transaksi" class="text-red-400 hover:text-red-300 p-1"><i class="fa-solid fa-trash-can"></i></button>
+                            </td>
+                        </tr>
+                        <tr id="tx-detail-${t.id}" class="bg-slate-900/90 border-b border-slate-700/80 hidden">
+                            <td colspan="7" class="p-4">
+                                ${detailHtml}
                             </td>
                         </tr>
                     `;
@@ -2940,6 +3187,7 @@
                 document.getElementById('companyLogoImg').classList.remove('hidden');
                 document.getElementById('companyLogoPlaceholder').classList.add('hidden');
             }
+            addTxItemRow();
             addPoItemRow();
             switchProject(currentProjectId);
         };
