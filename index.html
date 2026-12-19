@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Dashboard Cost Control & SPI/CPI - PT. Orecon Putra Perkasa</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -972,11 +975,17 @@
 
         async function fetchCloudData(type) {
             try {
-                const res = await fetch(`${WEB_APP_URL}?projKey=${getCloudKey(type)}`);
+                const url = `${WEB_APP_URL}?projKey=${encodeURIComponent(getCloudKey(type))}&_t=${Date.now()}`;
+                const res = await fetch(url, {
+                    method: 'GET',
+                    cache: 'no-store'
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 return Array.isArray(data) ? data : [];
             } catch (err) {
-                console.error("Gagal mengambil data:", err);
+                console.error("Gagal mengambil data:", type, err);
+                showToast(`Gagal mengambil data ${type} dari Cloud`, 'error');
                 return [];
             }
         }
@@ -989,26 +998,36 @@
                     payload: payload
                 };
                 
-                await fetch(WEB_APP_URL, {
+                const res = await fetch(WEB_APP_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'text/plain' },
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(bodyObj)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return true;
             } catch (err) {
-                console.error("Gagal menyimpan:", err);
+                console.error("Gagal menyimpan:", type, err);
+                showToast(`Gagal menyimpan ${type} ke Cloud!`, 'error');
+                return false;
             }
         }
 
         async function deleteCloudData(type, id) {
             try {
                 const bodyObj = { action: 'delete', projKey: getCloudKey(type), id: id };
-                await fetch(WEB_APP_URL, {
+                const res = await fetch(WEB_APP_URL, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'text/plain' },
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(bodyObj)
                 });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return true;
             } catch (err) {
-                console.error("Gagal menghapus:", err);
+                console.error("Gagal menghapus:", type, err);
+                showToast(`Gagal menghapus ${type} di Cloud!`, 'error');
+                return false;
             }
         }
 
@@ -1079,31 +1098,44 @@
 
         async function syncDataFromCloud() {
             showToast('Mengambil data terbaru dari Google Sheets...', 'info');
-            transactions = await fetchCloudData('transactions');
-            purchaseOrders = await fetchCloudData('po');
-            excaLogs = await fetchCloudData('exca');
-            compactLogs = await fetchCloudData('compact');
-            dtLogs = await fetchCloudData('dt');
-            
-            const cloudSpi = await fetchCloudData('spicpi_weeks');
-            initSpiCpiWeeks(cloudSpi);
+            try {
+                const [txData, poData, excaData, compactData, dtData, cloudSpi] = await Promise.all([
+                    fetchCloudData('transactions'),
+                    fetchCloudData('po'),
+                    fetchCloudData('exca'),
+                    fetchCloudData('compact'),
+                    fetchCloudData('dt'),
+                    fetchCloudData('spicpi_weeks')
+                ]);
 
-            transactions.forEach(t => {
-                if (t.category && !customCategoriesList.includes(t.category)) {
-                    customCategoriesList.push(t.category);
+                transactions = txData;
+                purchaseOrders = poData;
+                excaLogs = excaData;
+                compactLogs = compactData;
+                dtLogs = dtData;
+
+                initSpiCpiWeeks(cloudSpi);
+
+                transactions.forEach(t => {
+                    if (t.category && !customCategoriesList.includes(t.category)) {
+                        customCategoriesList.push(t.category);
+                    }
+                });
+                localStorage.setItem(`orecon_custom_cats_${currentProjectId}`, JSON.stringify(customCategoriesList));
+
+                populateFormDropdowns();
+                updateDashboard();
+
+                if (!document.getElementById('tab-po').classList.contains('hidden')) {
+                    renderTabTwoContent();
+                } else if (!document.getElementById('tab-po-payment').classList.contains('hidden') && currentProjectId === 'sporthall') {
+                    renderPaymentControlTable();
                 }
-            });
-            localStorage.setItem(`orecon_custom_cats_${currentProjectId}`, JSON.stringify(customCategoriesList));
-
-            populateFormDropdowns();
-            updateDashboard();
-            
-            if (!document.getElementById('tab-po').classList.contains('hidden')) {
-                renderTabTwoContent();
-            } else if (!document.getElementById('tab-po-payment').classList.contains('hidden') && currentProjectId === 'sporthall') {
-                renderPaymentControlTable();
+                showToast('Data terbaru berhasil disinkronkan!', 'success');
+            } catch (err) {
+                console.error("Gagal sinkronisasi:", err);
+                showToast('Sinkronisasi Cloud gagal, periksa koneksi atau Apps Script.', 'error');
             }
-            showToast('Data telah diperbarui!', 'success');
         }
 
         function initSpiCpiWeeks(cloudData) {
