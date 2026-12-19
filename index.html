@@ -111,7 +111,10 @@
                     <h2 id="pageTitle" class="text-base sm:text-lg font-bold text-white tracking-tight">Proyek Sporthall Indoor</h2>
                     <div id="headerContractWrapper" class="flex items-center gap-2 mt-1">
                         <span class="text-xs text-slate-400">Nilai Kontrak (IDR):</span>
-                        <input type="number" id="headerContractInput" onchange="updateContractValue(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-cyan-400 font-bold font-mono w-40 focus:outline-none focus:border-cyan-500">
+                        <span class="bg-slate-900/90 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-cyan-400 font-bold font-mono inline-flex items-center gap-1.5" title="Nilai kontrak ditetapkan permanen">
+                            <i class="fa-solid fa-lock text-[10px] text-slate-400"></i>
+                            <span id="headerContractDisplay">Rp 9.888.000.000</span>
+                        </span>
                     </div>
                 </div>
                 <div class="flex items-center gap-2.5">
@@ -134,7 +137,7 @@
                 <div id="kpi-grid-sporthall" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     <div class="bg-slate-800/80 border border-slate-700/80 p-5 rounded-2xl shadow-sm print-card">
                         <p class="text-xs text-slate-400 font-semibold uppercase">Nilai Kontrak Utama</p>
-                        <h3 id="kpiContract" class="text-xl font-bold text-white mt-2">Rp 0</h3>
+                        <h3 id="kpiContract" class="text-xl font-bold text-white mt-2">Rp 9.888.000.000</h3>
                     </div>
                     <div class="bg-slate-800/80 border border-slate-700/80 p-5 rounded-2xl shadow-sm print-card">
                         <p class="text-xs text-slate-400 font-semibold uppercase">Realisasi Pengeluaran (RAP)</p>
@@ -934,10 +937,13 @@
     <script>
         const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbyZ6hO4VBQqFv-PSQizTSTbUQSuCMgYPvuYGZl4aoKoqZGelGeZko-xygCSjerhm2mx/exec';
 
+        const FIXED_SPORTHALL_CONTRACT = 9888000000;
+        localStorage.removeItem('orecon_contract_sporthall');
+
         const projectsData = {
             sporthall: {
                 name: "Proyek Sporthall Indoor",
-                contractValue: Number(localStorage.getItem('orecon_contract_sporthall')) || 10802640000
+                contractValue: FIXED_SPORTHALL_CONTRACT
             },
             mess: {
                 name: "Penataan Lahan Mess",
@@ -964,7 +970,7 @@
         let compactLogs = [];
         let dtLogs = [];
         let spiCpiWeeks = []; 
-        let currentContractValue = projectsData[currentProjectId].contractValue;
+        let currentContractValue = currentProjectId === 'sporthall' ? FIXED_SPORTHALL_CONTRACT : projectsData[currentProjectId].contractValue;
 
         let costControlChartInstance = null;
         let spiCpiChartInstance = null;
@@ -1031,24 +1037,16 @@
             }
         }
 
-        function updateContractValue(val) {
-            const numericVal = parseFloat(val) || 0;
-            currentContractValue = numericVal;
-            projectsData[currentProjectId].contractValue = numericVal;
-            localStorage.setItem(`orecon_contract_${currentProjectId}`, numericVal);
-            
-            document.getElementById('headerContractInput').value = numericVal;
-            updateDashboard();
-            showToast('Nilai kontrak diperbarui!', 'success');
-        }
-
         async function switchProject(projId) {
             currentProjectId = projId;
             localStorage.setItem('orecon_active_project', projId);
-            currentContractValue = projectsData[projId].contractValue;
+            currentContractValue = projId === 'sporthall' ? FIXED_SPORTHALL_CONTRACT : projectsData[projId].contractValue;
             customCategoriesList = JSON.parse(localStorage.getItem(`orecon_custom_cats_${currentProjectId}`)) || [];
 
-            document.getElementById('headerContractInput').value = currentContractValue;
+            const headerContractDisplay = document.getElementById('headerContractDisplay');
+            if (headerContractDisplay) {
+                headerContractDisplay.innerText = formatIDR(currentContractValue);
+            }
 
             const navPoText = document.getElementById('nav-po-text');
             const navPoIcon = document.getElementById('nav-po-icon');
